@@ -1,0 +1,80 @@
+! ============================================================
+! DEVICE  : HQ-JKT-2
+! Koneksi:
+!   Gi0/0 --> SWL3-1 Fa0/8  (10.12.12.5/30)  [cross-link]
+!   Gi0/1 --> SWL3-2 Fa0/1  (10.22.22.1/30)
+!   Se0/0/1 --> ISP Se0/0/1 (103.99.207.2/30) [PUBLIC]
+! ============================================================
+
+enable
+configure terminal
+
+! === BASIC CONFIG ===
+hostname HQ-JKT-2
+ip domain-name jadi-juara2025.dki
+enable secret lks2025.dki
+username admin privilege 15 secret lks2025.dki
+clock timezone WIB 7 0
+no ip domain-lookup
+
+! === IPv6 ===
+ipv6 unicast-routing
+
+! === INTERFACES ===
+interface Loopback0
+ ip address 172.16.0.2 255.255.255.255
+
+interface GigabitEthernet0/0
+ description >>> TO SWL3-1 Fa0/8 (CROSS) <<<
+ ip address 10.12.12.5 255.255.255.252
+ ip nat inside
+ ip ospf network point-to-point
+ no shutdown
+
+interface GigabitEthernet0/1
+ description >>> TO SWL3-2 Fa0/1 <<<
+ ip address 10.22.22.1 255.255.255.252
+ ip nat inside
+ ip ospf network point-to-point
+ no shutdown
+
+interface Serial0/0/1
+ description >>> TO ISP Se0/0/1 [PUBLIC] <<<
+ ip address 103.99.207.2 255.255.255.252
+ ipv6 address 2001:2025:AB:7D44::2/64
+ ip nat outside
+ no shutdown
+
+! === DEFAULT ROUTE ===
+ip route 0.0.0.0 0.0.0.0 103.99.207.1
+
+! === OSPF ===
+router ospf 2025
+ router-id 172.16.0.2
+ network 10.12.12.4 0.0.0.3 area 0
+ network 10.22.22.0 0.0.0.3 area 0
+ network 172.16.0.2 0.0.0.0 area 0
+
+! === NAT ===
+ip access-list extended PERMIT-NAT
+ permit ip 10.0.99.0 0.0.0.255 any
+ permit ip 10.0.100.0 0.0.0.255 any
+
+ip nat inside source list PERMIT-NAT interface Serial0/0/1 overload
+
+! === SSH ===
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+
+line vty 0 4
+ login local
+ transport input ssh
+
+line con 0
+ login local
+
+! === NTP ===
+ntp server 201.50.11.6
+
+end
+write memory

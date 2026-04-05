@@ -1,0 +1,53 @@
+! ============================================================
+! DEVICE  : R-SRV
+! ============================================================
+
+enable
+configure terminal
+
+! === BASIC CONFIG ===
+hostname R-SRV
+ip domain-name jadi-juara2025.dki
+enable secret lks2025.dki
+username admin privilege 15 secret lks2025.dki
+clock timezone WIB 7 0
+no ip domain-lookup
+
+! === IPv6 ===
+ipv6 unicast-routing
+
+! === INTERFACES ===
+interface GigabitEthernet0/0
+ description >>> TO ISP Gi0/1 <<<
+ ip address 201.50.11.2 255.255.255.252
+ ipv6 address 2001:2025:AB:7D22::2/64
+ no shutdown
+
+interface GigabitEthernet0/1
+ description >>> TO SRV Fa0 <<<
+ ip address 201.50.11.5 255.255.255.252
+ no shutdown
+
+! === EIGRP ===
+router eigrp 2025
+ network 201.50.11.0 0.0.0.3
+ network 201.50.11.4 0.0.0.3
+ passive-interface GigabitEthernet0/1
+ no auto-summary
+
+! === SSH ===
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+
+line vty 0 4
+ login local
+ transport input ssh
+
+line con 0
+ login local
+
+! === NTP ===
+ntp server 201.50.11.6
+
+end
+write memory

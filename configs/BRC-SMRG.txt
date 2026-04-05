@@ -1,0 +1,67 @@
+! ============================================================
+! DEVICE  : BRC-Semarang
+! Koneksi:
+!   Gi0/0 --> ISP Gi0/0      (103.17.222.2/30) [PUBLIC]
+!   Gi0/1 --> PC-BRC Fa0     (10.1.10.1/24)
+!   Tunnel0 --> HQ-JKT-1     (10.192.168.2/30) [GRE]
+! ============================================================
+
+enable
+configure terminal
+
+! === BASIC CONFIG ===
+hostname BRC-Semarang
+ip domain-name jadi-juara2025.dki
+enable secret lks2025.dki
+username admin privilege 15 secret lks2025.dki
+clock timezone WIB 7 0
+no ip domain-lookup
+
+! === IPv6 ===
+ipv6 unicast-routing
+
+! === INTERFACES ===
+interface Loopback0
+ ip address 172.17.0.1 255.255.255.255
+
+interface GigabitEthernet0/0
+ description >>> TO ISP Gi0/0 [PUBLIC] <<<
+ ip address 103.17.222.2 255.255.255.252
+ ipv6 address 2001:2025:AB:7D11::2/64
+ no shutdown
+
+interface GigabitEthernet0/1
+ description >>> TO PC-BRC <<<
+ ip address 10.1.10.1 255.255.255.0
+ no shutdown
+
+interface Tunnel0
+ description >>> GRE TO HQ-JKT-1 <<<
+ ip address 10.192.168.2 255.255.255.252
+ tunnel source GigabitEthernet0/0
+ tunnel destination 103.16.206.2
+ no shutdown
+
+! === DEFAULT ROUTE ke ISP ===
+ip route 0.0.0.0 0.0.0.0 103.17.222.1
+
+! === STATIC ROUTE via TUNNEL ke HQ-JKT ===
+ip route 10.0.99.0 255.255.255.0 10.192.168.1
+ip route 10.0.100.0 255.255.255.0 10.192.168.1
+
+! === SSH ===
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+
+line vty 0 4
+ login local
+ transport input ssh
+
+line con 0
+ login local
+
+! === NTP ===
+ntp server 201.50.11.6
+
+end
+write memory

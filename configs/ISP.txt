@@ -1,0 +1,70 @@
+! ============================================================
+! DEVICE  : ISP
+! ============================================================
+
+enable
+configure terminal
+
+! === BASIC CONFIG ===
+hostname ISP
+ip domain-name jadi-juara2025.dki
+enable secret lks2025.dki
+username admin privilege 15 secret lks2025.dki
+clock timezone WIB 7 0
+no ip domain-lookup
+
+! === IPv6 ===
+ipv6 unicast-routing
+
+! === INTERFACES ===
+interface GigabitEthernet0/0
+ description >>> TO BRC-SMRG <<<
+ ip address 103.17.222.1 255.255.255.252
+ ipv6 address 2001:2025:AB:7D11::1/64
+ no shutdown
+
+interface GigabitEthernet0/1
+ description >>> TO R-SRV <<<
+ ip address 201.50.11.1 255.255.255.252
+ ipv6 address 2001:2025:AB:7D22::1/64
+ no shutdown
+
+interface Serial0/0/0
+ description >>> TO HQ-JKT-1 <<<
+ ip address 103.16.206.1 255.255.255.252
+ ipv6 address 2001:2025:AB:7D33::1/64
+ no shutdown
+
+interface Serial0/0/1
+ description >>> TO HQ-JKT-2 <<<
+ ip address 103.99.207.1 255.255.255.252
+ ipv6 address 2001:2025:AB:7D44::1/64
+ no shutdown
+
+! === EIGRP ===
+router eigrp 2025
+ network 103.17.222.0 0.0.0.3
+ network 201.50.11.0 0.0.0.3
+ network 103.16.206.0 0.0.0.3
+ network 103.99.207.0 0.0.0.3
+ passive-interface GigabitEthernet0/0
+ passive-interface Serial0/0/0
+ passive-interface Serial0/0/1
+ no auto-summary
+
+! === SSH ===
+crypto key generate rsa general-keys modulus 2048
+ip ssh version 2
+
+line vty 0 4
+ login local
+ transport input ssh
+
+line con 0
+ login local
+
+! === NTP ===
+ntp server 201.50.11.6
+
+end
+write memory
